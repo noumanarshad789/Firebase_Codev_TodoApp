@@ -1,12 +1,15 @@
-import { useAuthContext } from "../../contexts/AuthContext";
-import { auth, firestore } from "../../config/firebase";
+import React, { useState } from "react";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
-import React, { useState } from "react";
+import { useAuthContext } from "../../contexts/AuthContext";
+import { auth, firestore } from "../../config/firebase";
+import { toast, ToastContainer } from "react-toastify";
+import { Link } from "react-router-dom";
+import "react-toastify/dist/ReactToastify.css";
 
 const Register = () => {
   const { dispatch } = useAuthContext();
-  const [state, setState] = useState([]);
+  const [state, setState] = useState({});
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handleChange = (e) =>
@@ -16,108 +19,135 @@ const Register = () => {
     e.preventDefault();
 
     let { fullName, email, password, confirmPassword } = state;
-    console.log("state", state);
+
+    if (!fullName || !email || !password || !confirmPassword) {
+      toast.warning("Please fill in all fields");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
 
     setIsProcessing(true);
 
-    //  This code is copied from (Authentication >> Get Started >> Sign up new users )
     createUserWithEmailAndPassword(auth, email, password)
       .then((userCredential) => {
-        // Signed up
         const user = userCredential.user;
-        console.log("user", user);
-        console.log("A new user has been successfully created.");
+        console.log("User created", user);
         createProfile(user);
       })
       .catch((error) => {
-        const errorCode = error.code;
-        const errorMessage = error.message;
-        // ..
+        console.error("Register error", error.message);
+        toast.error(error.message);
         setIsProcessing(false);
       });
   };
 
   const createProfile = async (user) => {
-    let userData = {
+    const userData = {
+      uid: user.uid,
+      fullName: state.fullName,
       firstName: "",
       lastName: "",
-      fullName: "",
-      uid: user.uid,  // This uid is unique and create by firestore.
       status: "active",
       dateCreated: serverTimestamp(),
     };
-    // This code is copied from (cloud firestore >> Add and manage a data >> Add data >> Set a document).
+
     try {
       await setDoc(doc(firestore, "users", user.uid), userData);
       dispatch({ type: "SET_LOGGED_IN", payload: { user: userData } });
+      toast.success("Registration successful!");
     } catch (e) {
-      console.error("Error adding document: ", e);
+      console.error("Error creating profile", e);
+      toast.error("Something went wrong creating profile");
     }
+
     setIsProcessing(false);
   };
 
   return (
-    <main className="bg-info ">
-      <div className="container ">
-        <div className="row ">
-          <div className="col d-flex flex-column align-items-center justify-content-center ">
-            <h1 className="mt-5">Register</h1>
+    <main className="bg-info min-vh-100 d-flex align-items-center">
+      <div className="container">
+        <div className="row justify-content-center">
+          <div className="col-md-6 col-lg-5">
+            <div className="card shadow-lg">
+              <div className="card-body p-4">
+                <h2 className="text-center mb-4">Register</h2>
 
-            <div className="w-50 my-4 bg-success p-4">
-              <div class="form-floating mb-3">
-                <input
-                  type="text"
-                  name="fullName"
-                  class="form-control"
-                  id="floatingInput"
-                  placeholder="Enter your full name"
-                  onChange={handleChange}
-                />
-                <label for="floatingInput">Full Name</label>
-              </div>
-              <div class="form-floating mb-3">
-                <input
-                  type="email"
-                  name="email"
-                  class="form-control"
-                  id="floatingInput"
-                  placeholder="name@example.com"
-                  onChange={handleChange}
-                />
-                <label for="floatingInput">Email address</label>
-              </div>
-              <div class="form-floating mb-3">
-                <input
-                  type="password"
-                  name="password"
-                  class="form-control"
-                  id="floatingPassword"
-                  placeholder="Password"
-                  onChange={handleChange}
-                />
-                <label for="floatingPassword">Password</label>
-              </div>
-              <div class="form-floating">
-                <input
-                  type="password"
-                  name="confirmPassword"
-                  class="form-control"
-                  id="floatingPassword"
-                  placeholder="Password"
-                  onChange={handleChange}
-                />
-                <label for="floatingPassword">Confirm Password</label>
-              </div>
+                <form onSubmit={handleSubmit}>
+                  <div className="form-floating mb-3">
+                    <input
+                      type="text"
+                      name="fullName"
+                      className="form-control"
+                      placeholder="Full Name"
+                      onChange={handleChange}
+                    />
+                    <label htmlFor="fullName">Full Name</label>
+                  </div>
 
-              <button
-                className="btn btn-info mt-3 px-3 offset-lg-5"
-                onClick={handleSubmit}
-              >
-                Register
-              </button>
+                  <div className="form-floating mb-3">
+                    <input
+                      type="email"
+                      name="email"
+                      className="form-control"
+                      placeholder="Email"
+                      onChange={handleChange}
+                    />
+                    <label htmlFor="email">Email Address</label>
+                  </div>
+
+                  <div className="form-floating mb-3">
+                    <input
+                      type="password"
+                      name="password"
+                      className="form-control"
+                      placeholder="Password"
+                      onChange={handleChange}
+                    />
+                    <label htmlFor="password">Password</label>
+                  </div>
+
+                  <div className="form-floating mb-3">
+                    <input
+                      type="password"
+                      name="confirmPassword"
+                      className="form-control"
+                      placeholder="Confirm Password"
+                      onChange={handleChange}
+                    />
+                    <label htmlFor="confirmPassword">Confirm Password</label>
+                  </div>
+
+                  <div className="d-grid">
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={isProcessing}
+                    >
+                      {isProcessing ? (
+                        <span className="spinner-border spinner-border-sm" />
+                      ) : (
+                        "Register"
+                      )}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="text-center mt-3">
+                  Already have an account?{" "}
+                  <Link to="/auth/login" className="text-decoration-underline">
+                    Login here
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </div>
+
+        <ToastContainer position="top-center" autoClose={3000} />
       </div>
     </main>
   );

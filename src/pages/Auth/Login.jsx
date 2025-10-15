@@ -1,79 +1,112 @@
-import { useAuthContext } from '../../contexts/AuthContext';
-import { auth } from '../../config/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "../../config/firebase";
+import { useAuthContext } from "../../contexts/AuthContext";
+import { useNavigate, Link } from "react-router-dom";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const Login = () => {
-
-  const {dispatch} = useAuthContext();  // Import from useAuth Context
-
-  const [state, setState] = useState([]);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const { dispatch } = useAuthContext();
   const navigate = useNavigate();
 
+  const [state, setState] = useState({});
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  const handleChange = e => setState(s => ({ ...s, [e.target.name]: e.target.value }));
+  const handleChange = (e) =>
+    setState((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
   const handleSubmit = (e) => {
-    e.preventDefault()
+    e.preventDefault();
+    const { email, password } = state;
 
-    let {email, password} = state
-    console.log('state', state)
+    if (!email || !password) {
+      toast.warning("Please fill in all fields");
+      return;
+    }
 
-    setIsProcessing(true)
+    setIsProcessing(true);
 
-    //This code is copied from (Authentication >> Get Started >> Sign in existing users )
     signInWithEmailAndPassword(auth, email, password)
       .then((userCredential) => {
-        // Signed in 
         const user = userCredential.user;
-        console.log('user', user)
-        console.log("User login.")
+        console.log("Login success", user);
 
-        dispatch({type: "SET_LOGGED_IN", payload: {user : user}})
-        navigate("/dashboard")
-        // ...
+        dispatch({ type: "SET_LOGGED_IN", payload: { user } });
+        toast.success("Logged in successfully!");
+        navigate("/dashboard");
       })
       .catch((error) => {
-        console.error('error', error)
-        // ..
+        console.error("Login error", error.message);
+        toast.error("Invalid email or password");
       })
       .finally(() => {
-        setIsProcessing(false)
-
+        setIsProcessing(false);
       });
-
-
-    setIsProcessing(false)
-  }
-
+  };
 
   return (
-    <main className='bg-info '>
-      <div className="container ">
-        <div className="row ">
-          <div className="col d-flex flex-column align-items-center justify-content-center ">
-            <h1 className='mt-5'>Login</h1>
+    <main className="bg-info min-vh-100 d-flex align-items-center">
+      <div className="container">
+        <div className="row justify-content-center">
+          <div className="col-md-6 col-lg-5">
+            <div className="card shadow-lg">
+              <div className="card-body p-4">
+                <h2 className="text-center mb-4">Login</h2>
 
-            <div className='w-50 my-4 bg-success p-4'>
+                <form onSubmit={handleSubmit}>
+                  <div className="form-floating mb-3">
+                    <input
+                      type="email"
+                      name="email"
+                      className="form-control"
+                      placeholder="Email"
+                      onChange={handleChange}
+                    />
+                    <label htmlFor="email">Email address</label>
+                  </div>
 
-              <div class="form-floating mb-3">
-                <input type="email" name='email' class="form-control" id="floatingInput" placeholder="name@example.com" onChange={handleChange} />
-                <label for="floatingInput">Email address</label>
+                  <div className="form-floating mb-3">
+                    <input
+                      type="password"
+                      name="password"
+                      className="form-control"
+                      placeholder="Password"
+                      onChange={handleChange}
+                    />
+                    <label htmlFor="password">Password</label>
+                  </div>
+
+                  <div className="d-grid">
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={isProcessing}
+                    >
+                      {isProcessing ? (
+                        <span className="spinner-border spinner-border-sm" />
+                      ) : (
+                        "Login"
+                      )}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="text-center mt-3">
+                  Don’t have an account?{" "}
+                  <Link to="/auth/register" className="text-decoration-underline">
+                    Register here
+                  </Link>
+                </div>
               </div>
-              <div class="form-floating mb-3">
-                <input type="password" name='password' class="form-control" id="floatingPassword" placeholder="Password" onChange={handleChange} />
-                <label for="floatingPassword">Password</label>
-              </div>
-
-              <button className='btn btn-info mt-3 px-3 ' onClick={handleSubmit}>Login</button>
             </div>
           </div>
         </div>
+
+        <ToastContainer position="top-center" autoClose={3000} />
       </div>
     </main>
-  )
-}
+  );
+};
 
-export default Login
+export default Login;
